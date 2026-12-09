@@ -25,7 +25,7 @@ export const translateText = async (text, sourceLang, targetLang, formality) => 
     },
     {
       headers: {
-        Authorization: `Bearer ${process.env.REACT_APP_SECRET_KEY}`,
+        Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}`,
         'Content-Type': 'application/json',
       },
     }
@@ -54,7 +54,7 @@ export const translateWord = async (word, context, targetLang, formality) => {
     },
     {
       headers: {
-        Authorization: `Bearer ${process.env.REACT_APP_SECRET_KEY}`,
+        Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}`,
         'Content-Type': 'application/json',
       },
     }
