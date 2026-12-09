@@ -32,9 +32,10 @@ const mergeIntervals = (intervals) => {
  * - Returns the result wrapped in a <span>
  */
 const OverlappingMarkup = ({ text = '', styling = [] }) => {
-  // Return an empty span if text is empty
+  // Keep a zero-width text node when empty so the browser types into
+  // a node React already owns (avoids duplicated text in contentEditable).
   if (!text || text.length === 0) {
-    return <span />;
+    return <span>{'\u200B'}</span>;
   }
 
   // If styling is not an array or empty, return the raw text

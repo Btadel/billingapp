@@ -23,3 +23,9 @@
   box-shadow: 0 0 10px rgba(74, 74, 74, 0.5);
   outline: none;
 }
+
+.trans-textarea.is-empty::before {
+  content: attr(data-placeholder);
+  color: #aaa;
+  pointer-events: none;
+}

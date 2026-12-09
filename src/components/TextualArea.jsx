@@ -165,7 +165,7 @@ const TextualArea = ({ text, onChange, placeholder, style, language }) => {
 
   const editableRef = useRef(null);
   const caretOffsetRef = useRef(null);
-  const [showPlaceholder, setShowPlaceholder] = useState(!text);
+  const showPlaceholder = !text;
   const [dropDistance, setDropDistance] = useState({ dx: 0, dy: 0 });
 
   /* ---- Build annotations for OverlappingMarkup ---- */
@@ -248,8 +248,7 @@ const TextualArea = ({ text, onChange, placeholder, style, language }) => {
   /* ---- Input handler: update text & caret position ---- */
   const handleInput = (e) => {
     caretOffsetRef.current = saveCaretOffset(editableRef.current);
-    const newText = e.target.textContent || '';
-    setShowPlaceholder(!newText);
+    const newText = (e.currentTarget.textContent || '').replace(/\u200B/g, '');
     onChange(newText);
   };
 
@@ -270,7 +269,8 @@ const TextualArea = ({ text, onChange, placeholder, style, language }) => {
       <div
         ref={editableRef}
         id="selectableText"
-        className="trans-textarea"
+        className={`trans-textarea${showPlaceholder ? ' is-empty' : ''}`}
+        data-placeholder={placeholder}
         contentEditable
         suppressContentEditableWarning
         onInput={handleInput}
@@ -291,17 +291,11 @@ const TextualArea = ({ text, onChange, placeholder, style, language }) => {
           ...style,
         }}
       >
-        {showPlaceholder ? (
-          <span key="placeholder" style={{ color: '#aaa' }}>
-            {placeholder}
-          </span>
-        ) : (
-          <OverlappingMarkup
-            key={`text-${dropDistance.dx}-${dropDistance.dy}`}
-            text={text}
-            styling={annotations}
-          />
-        )}
+        <OverlappingMarkup
+          key={`text-${dropDistance.dx}-${dropDistance.dy}`}
+          text={text}
+          styling={annotations}
+        />
       </div>
     </div>
   );
