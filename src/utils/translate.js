@@ -30,7 +30,6 @@ export const translateText = async (text, sourceLang, targetLang, formality) => 
       },
     }
   );
-  console.log(response.data.choices[0].message.content);
   // Return the text from the assistant
   return response.data.choices[0].message.content;
 };
@@ -43,7 +42,7 @@ export const translateWord = async (word, context, targetLang, formality) => {
     }: ${word}` +
     (formality === 'formal'
       ? ' Make it formal.,no brackets or else'
-      : ' Make it informal.' + `with this ${context} , i want a one word answer no brackets or else`);
+      : ` Make it informal. With this ${context}, i want a one word answer no brackets or else`);
 
   // Make the request (no cancellation)
   const response = await axios.post(

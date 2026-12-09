@@ -81,11 +81,6 @@ const SelectedText = ({
 
   const backgroundColor = computeBackgroundColor(dropDistance);
 
-  // Debugging render
-  useEffect(() => {
-    console.log('SelectedText render, id:', id, 'dropDistance:', dropDistance, 'bgColor:', backgroundColor);
-  }, [dropDistance, id, backgroundColor]);
-
   return (
     <span
       className={className}
@@ -101,7 +96,6 @@ const SelectedText = ({
         if (e.button === 0) {
           setIsClicked(true);
           dragStartRef.current = { x: e.clientX, y: e.clientY };
-          console.log('Mouse down, starting drag at:', dragStartRef.current);
         }
       }}
       onMouseUp={(e) => {
@@ -113,7 +107,6 @@ const SelectedText = ({
           }
           dragStartRef.current = null;
           setIsClicked(false);
-          console.log('Mouse up, final dropDistance:', { dx, dy });
         }
       }}
       onMouseMove={(e) => {
@@ -258,11 +251,6 @@ const TextualArea = ({ text, onChange, placeholder, style, language }) => {
       restoreCaretOffset(editableRef.current, caretOffsetRef.current);
     }
   }, [text, showPlaceholder]);
-
-  /* ---- Debug dropDistance changes ---- */
-  useEffect(() => {
-    console.log('TextualArea dropDistance:', dropDistance);
-  }, [dropDistance]);
 
   return (
     <div style={{ display: 'flex', justifyContent: 'left', width: '100%' }}>

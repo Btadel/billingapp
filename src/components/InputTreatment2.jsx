@@ -54,9 +54,8 @@ function StoryInput() {
   }, []);
 
   /* ----------------- Switch & Formality ----------------- */
-  const handleToggle = useCallback((isOn) => {
+  const handleToggle = useCallback(() => {
     toggleSwitch();
-    console.log(`Switch is now ${isOn ? 'ON' : 'OFF'}`);
   }, [toggleSwitch]);
 
   const handleFormalityChange = useCallback((e) => {
@@ -145,7 +144,6 @@ function StoryInput() {
       } else {
         debouncedTranslateToEN(text);
       }
-      console.log(`Translated text: ${translatedText}`);
     } else {
       setTranslatedText(text);
       if (/[.,!?]$/.test(text.trim())) {
@@ -160,7 +158,6 @@ function StoryInput() {
       } else {
         debouncedTranslateToFR(text);
       }
-      console.log('Translated text:', text);
     }
 
     const words = text.trim().split(/\s+/);
