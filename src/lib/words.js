@@ -16,10 +16,12 @@ function escapeRegExp(value) {
 // Finds every occurrence of `term` in `text` as a whole word, ignoring case.
 export function findRanges(text, term) {
   if (!term) return [];
-  const pattern = new RegExp(
-    `(?<![\\p{L}\\p{N}])${escapeRegExp(term)}(?![\\p{L}\\p{N}])`,
-    'giu'
-  );
+  // Only require a word boundary on sides that start or end with a letter,
+  // so terms like "'m taking" still match inside "I'm taking".
+  const isWordChar = (c) => /[\p{L}\p{N}]/u.test(c);
+  const before = isWordChar(term[0]) ? '(?<![\\p{L}\\p{N}])' : '';
+  const after = isWordChar(term[term.length - 1]) ? '(?![\\p{L}\\p{N}])' : '';
+  const pattern = new RegExp(`${before}${escapeRegExp(term)}${after}`, 'giu');
   const ranges = [];
   for (const match of text.matchAll(pattern)) {
     ranges.push([match.index, match.index + match[0].length]);
