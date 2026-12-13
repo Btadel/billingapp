@@ -1,0 +1,122 @@
+const LANGUAGES = { fr: 'French', en: 'English' };
+const FORMALITIES = ['informal', 'formal'];
+export const MAX_LENGTH = 2000;
+
+export class TranslateError extends Error {
+  constructor(message, status = 400, code = 'bad_request') {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function validate(input) {
+  const { text, from, to, formality = 'informal', fixMixed = false } = input || {};
+  if (typeof text !== 'string' || !text.trim()) {
+    throw new TranslateError('Text is required.');
+  }
+  if (text.length > MAX_LENGTH) {
+    throw new TranslateError(`Text is limited to ${MAX_LENGTH} characters.`);
+  }
+  if (!LANGUAGES[from] || !LANGUAGES[to] || from === to) {
+    throw new TranslateError('Unsupported language pair.');
+  }
+  if (!FORMALITIES.includes(formality)) {
+    throw new TranslateError('Unknown formality.');
+  }
+  return { text, from, to, formality, fixMixed: Boolean(fixMixed) };
+}
+
+function buildPrompt({ from, to, formality, fixMixed }) {
+  const source = LANGUAGES[from];
+  const target = LANGUAGES[to];
+  const lines = [
+    `You translate ${source} text into ${target}.`,
+    `Use a ${formality} tone${to === 'fr' ? (formality === 'formal' ? ' (use "vous")' : ' (use "tu")') : ''}.`,
+    'Keep the meaning, punctuation and line breaks of the original.',
+    'Answer with a JSON object only, with these keys:',
+    '- "translation": the full translated text.',
+    `- "mapping": an array of {"source": string, "target": string} pairs linking each word or short expression of the source text to its equivalent in the translation, in reading order. Copy both sides exactly as they are written in each text. Skip punctuation and words that have no equivalent.`,
+  ];
+  if (fixMixed) {
+    lines.push(
+      `- "corrected_source": the source text where every word written in ${target} is replaced by its ${source} equivalent, using the context. Change nothing else. If there is no such word, return the source text unchanged.`
+    );
+  }
+  return lines.join('\n');
+}
+
+function parseResult(content, fixMixed) {
+  let data;
+  try {
+    data = JSON.parse(content);
+  } catch {
+    throw new TranslateError('The translation service returned an invalid response.', 502, 'bad_upstream');
+  }
+  const translation = typeof data.translation === 'string' ? data.translation : '';
+  const mapping = Array.isArray(data.mapping)
+    ? data.mapping
+        .filter((p) => p && typeof p.source === 'string' && typeof p.target === 'string')
+        .map((p) => ({ source: p.source.trim(), target: p.target.trim() }))
+        .filter((p) => p.source && p.target)
+    : [];
+  const result = { translation, mapping };
+  if (fixMixed && typeof data.corrected_source === 'string') {
+    result.correctedSource = data.corrected_source;
+  }
+  return result;
+}
+
+export async function translate(input, { apiKey, model, fetchImpl = fetch } = {}) {
+  const params = validate(input);
+  if (!apiKey) {
+    throw new TranslateError('OPENAI_API_KEY is not set on the server.', 500, 'missing_key');
+  }
+
+  const response = await fetchImpl('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: model || 'gpt-5.4-mini',
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: buildPrompt(params) },
+        { role: 'user', content: params.text },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    let message = `Translation service error (${response.status}).`;
+    try {
+      const body = await response.json();
+      if (body?.error?.message) message = body.error.message;
+    } catch {
+      // keep the generic message
+    }
+    throw new TranslateError(message, 502, 'upstream_error');
+  }
+
+  const body = await response.json();
+  const content = body?.choices?.[0]?.message?.content || '';
+  return parseResult(content, params.fixMixed);
+}
+
+export async function handleTranslateRequest(body, env) {
+  try {
+    const result = await translate(body, {
+      apiKey: env.OPENAI_API_KEY,
+      model: env.OPENAI_MODEL,
+    });
+    return { status: 200, body: result };
+  } catch (error) {
+    if (error instanceof TranslateError) {
+      return { status: error.status, body: { error: error.message, code: error.code } };
+    }
+    console.error(error);
+    return { status: 500, body: { error: 'Unexpected server error.', code: 'internal' } };
+  }
+}
