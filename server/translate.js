@@ -67,41 +67,57 @@ function parseResult(content, fixMixed) {
   return result;
 }
 
-export async function translate(input, { apiKey, model, baseUrl, fetchImpl = fetch } = {}) {
+export async function translate(input, { apiKey, model, baseUrl, reasoningEffort, fetchImpl = fetch } = {}) {
   const params = validate(input);
   if (!apiKey) {
     throw new TranslateError('OPENAI_API_KEY is not set on the server.', 500, 'missing_key');
   }
 
-  const response = await fetchImpl(`${baseUrl || 'https://api.openai.com/v1'}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: model || 'gpt-5.4-mini',
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: buildPrompt(params) },
-        { role: 'user', content: params.text },
-      ],
-    }),
-  });
+  const send = (body) =>
+    fetchImpl(`${baseUrl || 'https://api.openai.com/v1'}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+  const body = {
+    model: model || 'gpt-5.4-mini',
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: buildPrompt(params) },
+      { role: 'user', content: params.text },
+    ],
+  };
+  // Translation needs no reasoning, and skipping it saves most of the wait.
+  const effort = reasoningEffort ?? 'none';
+  if (effort) body.reasoning_effort = effort;
+
+  let response = await send(body);
+  if (response.status === 400 && body.reasoning_effort) {
+    // Some models do not accept this parameter, try again without it.
+    const detail = await response.clone().text();
+    if (detail.includes('reasoning')) {
+      delete body.reasoning_effort;
+      response = await send(body);
+    }
+  }
 
   if (!response.ok) {
     let message = `Translation service error (${response.status}).`;
     try {
-      const body = await response.json();
-      if (body?.error?.message) message = body.error.message;
+      const detail = await response.json();
+      if (detail?.error?.message) message = detail.error.message;
     } catch {
       // keep the generic message
     }
     throw new TranslateError(message, 502, 'upstream_error');
   }
 
-  const body = await response.json();
-  const content = body?.choices?.[0]?.message?.content || '';
+  const data = await response.json();
+  const content = data?.choices?.[0]?.message?.content || '';
   return parseResult(content, params.fixMixed);
 }
 
@@ -111,6 +127,7 @@ export async function handleTranslateRequest(body, env) {
       apiKey: env.OPENAI_API_KEY,
       model: env.OPENAI_MODEL,
       baseUrl: env.OPENAI_BASE_URL,
+      reasoningEffort: env.OPENAI_REASONING_EFFORT,
     });
     return { status: 200, body: result };
   } catch (error) {

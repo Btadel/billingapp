@@ -41,6 +41,7 @@ The app runs at http://localhost:3000. In development, Vite serves `/api/transla
 | `OPENAI_API_KEY` | Required. Only read on the server side |
 | `OPENAI_MODEL` | Optional, defaults to `gpt-5.4-mini` |
 | `OPENAI_BASE_URL` | Optional, for an OpenAI compatible endpoint |
+| `OPENAI_REASONING_EFFORT` | Optional, defaults to `none` (fastest). Set it empty for models that don't support it |
 
 | Command | Description |
 | --- | --- |

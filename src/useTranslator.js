@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useStore } from './store';
 import { requestTranslation } from './lib/api';
 
-const DELAY = 600;
+// Short pause while a word is being typed; none once it is finished.
+const DELAY = 300;
 const other = (lang) => (lang === 'fr' ? 'en' : 'fr');
 
 export function useTranslator() {
@@ -66,8 +67,8 @@ export function useTranslator() {
       const typedForward = text.length > texts[lang].length;
       setText(lang, text);
       setLastEdited(lang);
-      // No need to wait once a sentence is finished.
-      schedule(lang, typedForward && /[.!?\n]$/.test(text));
+      // A space or a punctuation mark means a word was just finished.
+      schedule(lang, typedForward && /[\s.,;:!?)]$/.test(text));
     },
     [schedule]
   );
