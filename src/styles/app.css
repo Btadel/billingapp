@@ -1,0 +1,10 @@
+.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.editor { position: relative; height: 260px; }
+.editor-backdrop, .editor-input {
+  position: absolute; inset: 0; margin: 0; padding: 14px;
+  font: 17px/1.6 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: break-word;
+  overflow-y: auto; border: 0; box-sizing: border-box;
+}
+.editor-backdrop { color: transparent; }
+.editor-input { background: transparent; resize: none; }
+mark { color: transparent; background: #ffe58a; border-radius: 3px; }

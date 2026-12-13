@@ -1,35 +1,53 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import '../font/WordMappings.css'
+import { AnimatePresence, motion } from 'framer-motion';
+import { useStore } from '../store';
 
-function CollapsibleWordMappings({ hashMap, isOpen, toggleCollapse }) {
-  if (!hashMap) return null;
+export default function WordMappings() {
+  const mappings = useStore((s) => s.mappings);
+  const activePair = useStore((s) => s.activePair);
+  const setActivePair = useStore((s) => s.setActivePair);
+  const isOpen = useStore((s) => s.mappingsOpen);
+  const toggle = useStore((s) => s.toggleMappings);
 
-  const entries = Array.from(hashMap.entries());
+  if (!mappings.length) return null;
 
   return (
-    <div className="mapping-container">
-      <button onClick={toggleCollapse} className="collapsible-toggle">
-        {isOpen ? 'Hide Word Mappings' : 'Show Word Mappings'}
+    <section className="mappings">
+      <button type="button" className="mappings-toggle" onClick={toggle} aria-expanded={isOpen}>
+        <span>
+          Word mapping <span className="badge">{mappings.length}</span>
+        </span>
+        <span className={`chevron${isOpen ? ' open' : ''}`} aria-hidden="true" />
       </button>
-      <motion.div
-        initial={{ height: 0, opacity: 0 }}
-        animate={isOpen ? { height: 'auto', opacity: 1 } : { height: 0, opacity: 0 }}
-        transition={{ duration: 0.4, ease: 'easeInOut' }}
-        style={{ overflow: 'hidden' }}
-      >
-        <ul className="mapping-list">
-          {entries.map(([src, tgt], index) => (
-            <li key={index} className="mapping-item">
-              <span className="source-word">{src}</span>
-              <span className="arrow"> → </span>
-              <span className="target-word">{tgt}</span>
-            </li>
-          ))}
-        </ul>
-      </motion.div>
-    </div>
+
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.ul
+            className="mapping-list"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: 'easeInOut' }}
+          >
+            {mappings.map((pair, i) => (
+              <li key={`${i}-${pair.fr}`}>
+                <button
+                  type="button"
+                  className={`chip${activePair === i ? ' active' : ''}`}
+                  onMouseEnter={() => setActivePair(i)}
+                  onMouseLeave={() => setActivePair(null)}
+                  onFocus={() => setActivePair(i)}
+                  onBlur={() => setActivePair(null)}
+                >
+                  <span className="chip-fr">{pair.fr}</span>
+                  <span className="chip-arrow" aria-hidden="true">→</span>
+                  <span className="chip-en">{pair.en}</span>
+                </button>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </section>
   );
 }
-
-export default React.memo(CollapsibleWordMappings);
