@@ -8,18 +8,19 @@ A bilingual writing tool: type in French, get an English translation as you writ
 
 ## Features
 
-- **Live translation** of the French text into English, debounced while you type
-- **Word mapping** panel that shows which source words match which target words
-- **Formal / informal** tone selector
-- **Switch mode**: when you type a word in the other language, it is translated and replaced in place
-- **Text selection** in the editor, with draggable highlights
+- **Live translation** in both directions: write in French or in English, the other side follows as you type
+- **Word mapping**: every word or expression is linked to its equivalent in the other text
+- **Linked highlighting**: put the cursor on a word (or hover a pair in the mapping) and its translation lights up on the other side
+- **Formal / informal** tone (tu / vous in French)
+- **Auto-switch**: when you type a word in the wrong language, it gets replaced in place by the right one
+- Copy buttons, dark mode and a mobile layout
 
 ## Tech stack
 
 - React 19 with Vite
 - Zustand for state management
 - Framer Motion for animations
-- Axios + OpenAI Chat Completions API for translation
+- A small serverless function (`api/translate.js`) that calls the OpenAI Chat Completions API, so the API key never reaches the browser
 
 ## Getting started
 
@@ -33,7 +34,13 @@ cp .env.example .env   # then put your OpenAI API key in .env
 npm run dev
 ```
 
-The app runs at http://localhost:3000.
+The app runs at http://localhost:3000. In development, Vite serves `/api/translate` itself, so there is nothing else to start.
+
+| Variable | Description |
+| --- | --- |
+| `OPENAI_API_KEY` | Required. Only read on the server side |
+| `OPENAI_MODEL` | Optional, defaults to `gpt-5.4-mini` |
+| `OPENAI_BASE_URL` | Optional, for an OpenAI compatible endpoint |
 
 | Command | Description |
 | --- | --- |
@@ -41,16 +48,18 @@ The app runs at http://localhost:3000.
 | `npm run build` | Build for production into `build/` |
 | `npm run preview` | Serve the production build locally |
 
+## Deployment
+
+The project deploys as is on Vercel: the front end is built with Vite and `api/translate.js` becomes a serverless function. Set `OPENAI_API_KEY` in the project's environment variables.
+
 ## Project structure
 
 ```
+api/              Serverless endpoint used in production
+server/           Translation logic shared by the endpoint and the dev server
 src/
-├── components/   UI components (editor, word mapping, switches)
-├── model/        Zustand store for the editor state
-├── utils/        API calls and parsing of the translation output
-└── font/         Stylesheets
+├── components/   Text panels, toolbar, word mapping
+├── lib/          API client and word helpers
+├── store.js      Zustand store
+└── useTranslator.js  Debounced, cancellable translation requests
 ```
-
-## Note on the API key
-
-The key is read from `VITE_OPENAI_API_KEY` at build time, so it ends up in the client bundle. This is fine for a personal demo, but a public deployment should route requests through a small backend instead.
