@@ -67,13 +67,13 @@ function parseResult(content, fixMixed) {
   return result;
 }
 
-export async function translate(input, { apiKey, model, fetchImpl = fetch } = {}) {
+export async function translate(input, { apiKey, model, baseUrl, fetchImpl = fetch } = {}) {
   const params = validate(input);
   if (!apiKey) {
     throw new TranslateError('OPENAI_API_KEY is not set on the server.', 500, 'missing_key');
   }
 
-  const response = await fetchImpl('https://api.openai.com/v1/chat/completions', {
+  const response = await fetchImpl(`${baseUrl || 'https://api.openai.com/v1'}/chat/completions`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -110,6 +110,7 @@ export async function handleTranslateRequest(body, env) {
     const result = await translate(body, {
       apiKey: env.OPENAI_API_KEY,
       model: env.OPENAI_MODEL,
+      baseUrl: env.OPENAI_BASE_URL,
     });
     return { status: 200, body: result };
   } catch (error) {
