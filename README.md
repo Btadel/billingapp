@@ -1,5 +1,7 @@
 # Bi Link
 
+[![Build](https://github.com/Btadel/billingapp/actions/workflows/build.yml/badge.svg)](https://github.com/Btadel/billingapp/actions/workflows/build.yml)
+
 A bilingual writing tool: type in French, get an English translation as you write, along with a word-by-word mapping between the two texts.
 
 **Live demo:** https://billingapp-eta.vercel.app
