@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useStore } from './store';
-import { alignTexts, fixMixedWords, translateText } from './lib/api';
+import { alignTexts, fixMixedWords, streamTranslation } from './lib/api';
 
 // Short pause while a word is being typed; none once it is finished.
 const TYPING_DELAY = 300;
@@ -39,7 +39,12 @@ export function useTranslator() {
           })
         : Promise.resolve(text);
 
-      const translation = await translateText({ text, from, to, formality }, signal);
+      // While streaming, keep the end of the previous translation so the text
+      // does not flash back to a few words each time a new request starts.
+      const previous = texts[to];
+      const translation = await streamTranslation({ text, from, to, formality }, signal, (partial) => {
+        if (isCurrent()) setTexts({ [to]: previous.startsWith(partial) ? previous : partial });
+      });
       if (!isCurrent()) return;
       setTexts({ [to]: translation });
       setStatus('mapping');

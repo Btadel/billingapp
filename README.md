@@ -10,7 +10,7 @@ A bilingual writing tool: type in French, get an English translation as you writ
 
 ## Features
 
-- **Live translation** in both directions: write in French or in English, the other side follows as you type
+- **Live translation** in both directions: write in French or in English, the other side follows as you type and the translation is streamed word by word
 - **Word mapping**: every word or expression is linked to its equivalent in the other text
 - **Linked highlighting**: put the cursor on a word (or hover a pair in the mapping) and its translation lights up on the other side
 - **Formal / informal** tone (tu / vous in French)

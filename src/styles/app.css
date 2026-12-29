@@ -296,16 +296,11 @@ button:focus-visible {
   color: var(--accent);
 }
 
-.panel.is-loading .editor {
-  opacity: 0.6;
-}
-
 /* Editor: a transparent textarea over a backdrop that draws the highlights */
 
 .editor {
   position: relative;
   height: 280px;
-  transition: opacity 0.2s;
 }
 
 .editor-backdrop,

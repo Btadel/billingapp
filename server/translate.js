@@ -135,9 +135,11 @@ async function callJSON(system, user, options) {
   }
 }
 
-export async function translateText(params, options) {
+// Streams the translation, calling onChunk with each new piece of text.
+export async function streamTranslation(params, options, onChunk) {
   const response = await callOpenAI(
     {
+      stream: true,
       messages: [
         { role: 'system', content: translatePrompt(params) },
         { role: 'user', content: params.text },
@@ -145,8 +147,25 @@ export async function translateText(params, options) {
     },
     options
   );
-  const body = await response.json();
-  return { translation: (body?.choices?.[0]?.message?.content || '').trim() };
+
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for await (const part of response.body) {
+    buffer += decoder.decode(part, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (data === '[DONE]') return;
+      try {
+        const piece = JSON.parse(data)?.choices?.[0]?.delta?.content;
+        if (piece) onChunk(piece);
+      } catch {
+        // ignore keep-alive or partial lines
+      }
+    }
+  }
 }
 
 export async function alignTranslation(params, options) {
@@ -195,9 +214,21 @@ export async function handleTranslateRequest(body, env, res) {
     if (params.mode === 'align') return sendJSON(res, 200, await alignTranslation(params, options));
     if (params.mode === 'fix') return sendJSON(res, 200, await fixMixedWords(params, options));
 
-    return sendJSON(res, 200, await translateText(params, options));
+    let started = false;
+    await streamTranslation(params, options, (piece) => {
+      if (!started) {
+        started = true;
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+      res.write(piece);
+    });
+    if (!started) res.statusCode = 200;
+    res.end();
   } catch (error) {
     if (controller.signal.aborted) return res.end();
+    if (res.headersSent) return res.end();
     if (error instanceof TranslateError) {
       return sendJSON(res, error.status, { error: error.message, code: error.code });
     }
