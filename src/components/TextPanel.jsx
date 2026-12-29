@@ -30,6 +30,7 @@ export default function TextPanel({ lang, onEdit }) {
   const term = activePair != null ? mappings[activePair]?.[lang] : '';
   const ranges = useMemo(() => findRanges(text, term), [text, term]);
   const isTarget = status === 'loading' && lastEdited !== lang;
+  const isLinking = status === 'mapping' && lastEdited !== lang;
 
   const pickPairAtCaret = (e) => {
     const { selectionStart, selectionEnd, value } = e.currentTarget;

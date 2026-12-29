@@ -15,7 +15,7 @@ export const useStore = create((set) => ({
   formality: 'informal',
   autoSwitch: false,
   lastEdited: 'fr',
-  status: 'idle', // idle | loading | error
+  status: 'idle', // idle | loading | mapping | error
   error: '',
   activePair: null,
   mappingsOpen: true,

@@ -22,10 +22,7 @@ function localApi(env) {
           } catch {
             // validation below answers with a 400
           }
-          const { status, body } = await handleTranslateRequest(payload, env);
-          res.statusCode = status;
-          res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify(body));
+          await handleTranslateRequest(payload, env, res);
         });
       });
     },

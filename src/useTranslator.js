@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useStore } from './store';
-import { requestTranslation } from './lib/api';
+import { alignTexts, fixMixedWords, translateText } from './lib/api';
 
 // Short pause while a word is being typed; none once it is finished.
-const DELAY = 300;
+const TYPING_DELAY = 300;
 const other = (lang) => (lang === 'fr' ? 'en' : 'fr');
 
 export function useTranslator() {
@@ -17,6 +17,7 @@ export function useTranslator() {
 
     controller.current?.abort();
     if (!text.trim()) {
+      controller.current = null;
       setTexts({ [to]: '' });
       setMappings([]);
       setStatus('idle');
@@ -25,26 +26,39 @@ export function useTranslator() {
 
     const current = new AbortController();
     controller.current = current;
+    const { signal } = current;
+    const isCurrent = () => controller.current === current;
     setStatus('loading');
 
     try {
-      const result = await requestTranslation(
-        { text, from, to, formality, fixMixed: autoSwitch },
-        current.signal
-      );
-      if (controller.current !== current) return;
+      // Fixing words typed in the other language runs alongside the translation.
+      const fixing = autoSwitch
+        ? fixMixedWords({ text, from, to }, signal).catch((error) => {
+            if (error.name !== 'AbortError') console.warn('Auto-switch failed:', error.message);
+            return text;
+          })
+        : Promise.resolve(text);
 
-      const update = { [to]: result.translation };
-      // Only swap foreign words if the user has not kept typing meanwhile.
-      const latest = useStore.getState().texts[from];
-      if (autoSwitch && result.correctedSource && latest === text && result.correctedSource !== text) {
-        update[from] = result.correctedSource;
+      const translation = await translateText({ text, from, to, formality }, signal);
+      if (!isCurrent()) return;
+      setTexts({ [to]: translation });
+      setStatus('mapping');
+
+      let source = text;
+      const corrected = await fixing;
+      if (!isCurrent()) return;
+      // Only swap the words if the user has not kept typing meanwhile.
+      if (corrected && corrected !== text && useStore.getState().texts[from] === text) {
+        setTexts({ [from]: corrected });
+        source = corrected;
       }
-      setTexts(update);
-      setMappings(result.mapping.map((p) => ({ [from]: p.source, [to]: p.target })));
+
+      const mapping = await alignTexts({ text: source, translation, from, to }, signal);
+      if (!isCurrent()) return;
+      setMappings(mapping.map((p) => ({ [from]: p.source, [to]: p.target })));
       setStatus('idle');
     } catch (error) {
-      if (error.name === 'AbortError') return;
+      if (error.name === 'AbortError' || !isCurrent()) return;
       setStatus('error', error.message);
     }
   }, []);
@@ -55,7 +69,7 @@ export function useTranslator() {
       if (immediate) {
         run(from);
       } else {
-        timer.current = setTimeout(() => run(from), DELAY);
+        timer.current = setTimeout(() => run(from), TYPING_DELAY);
       }
     },
     [run]
